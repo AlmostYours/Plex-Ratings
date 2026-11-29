@@ -210,6 +210,365 @@ async function getShowInfo(showKey) {
   return info;
 }
 
+// ── Plex account ratings (titles outside the server library) ─────────────────
+// A rating given to a title that isn't on the server is stored on the Plex account, not
+// on the server. It is read from the account's activity feed (the API behind app.plex.tv,
+// which is undocumented) and enriched with Plex Discover metadata, with TMDB as a fallback.
+// If any part of this fails, the run still succeeds and the previous run's entries are kept.
+const COMMUNITY_URL = 'https://community.plex.tv/api';
+const DISCOVER_URL  = 'https://discover.provider.plex.tv';
+const PLEXTV_URL    = 'https://plex.tv';
+const CLOUD_HEADERS = {
+  Accept:                     'application/json',
+  'X-Plex-Token':             PLEX_TOKEN,
+  'X-Plex-Client-Identifier': 'plex-ratings-site',
+  'X-Plex-Product':           'Plex Web',
+  'X-Plex-Version':           '4.163.0',
+  'X-Plex-Platform':          'Chrome',
+};
+
+// Only the fields this script uses, all taken from the query app.plex.tv sends.
+const ACTIVITY_QUERY = `
+  query GetActivityFeed($first: PaginationInt!, $after: String, $types: [ActivityType!]!, $includeDescendants: Boolean = false) {
+    activityFeed(first: $first, after: $after, types: $types, includeDescendants: $includeDescendants) {
+      nodes {
+        __typename
+        date
+        id
+        metadataItem {
+          id
+          title
+          key
+          type
+          index
+          year
+          originallyAvailableAt
+          images { coverArt coverPoster thumbnail }
+          parent { index title key type }
+          grandparent { title key type images { coverPoster thumbnail } }
+        }
+        userV2 { id username friendStatus }
+        ... on ActivityRating { rating }
+        ... on ActivityWatchRating { rating }
+        ... on ActivityReview { reviewRating: rating }
+        ... on ActivityWatchReview { reviewRating: rating }
+      }
+      pageInfo { endCursor hasNextPage }
+    }
+  }`;
+
+// Request filters tried in order; the second is the fallback if the first is rejected.
+const ACTIVITY_TYPE_SETS = [
+  ['RATING', 'WATCH_RATING', 'REVIEW', 'WATCH_REVIEW'],
+  ['RATING', 'WATCH_RATING'],
+];
+
+async function cloudFetch(url, opts = {}, tries = 3) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url, opts);
+      if (res.status !== 429 && res.status < 500) return res;
+      lastErr = new Error(`HTTP ${res.status} from ${new URL(url).host}`);
+    } catch (e) { lastErr = e; }
+    if (i < tries - 1) await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+  }
+  throw lastErr;
+}
+
+async function fetchActivityPage(variables) {
+  const res  = await cloudFetch(COMMUNITY_URL, {
+    method:  'POST',
+    headers: { ...CLOUD_HEADERS, 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ operationName: 'GetActivityFeed', query: ACTIVITY_QUERY, variables }),
+  });
+  const text = await res.text();
+  let body;
+  try { body = JSON.parse(text); }
+  catch { throw new Error(`community.plex.tv returned HTTP ${res.status}: ${text.slice(0, 200)}`); }
+
+  if (res.status === 401 || res.status === 403)
+    throw new Error(`community.plex.tv rejected the token (HTTP ${res.status}). PLEX_TOKEN must be an account token.`);
+
+  if (body.data?.activityFeed) {
+    if (body.errors?.length) console.warn(`  Activity feed returned warnings: ${body.errors.map(e => e.message).join('; ').slice(0, 300)}`);
+    return body.data.activityFeed;
+  }
+  if (body.errors?.length) {
+    const err = new Error(`community.plex.tv: ${body.errors.map(e => e.message).join('; ').slice(0, 300)}`);
+    err.graphql = true;
+    throw err;
+  }
+  throw new Error(`community.plex.tv returned HTTP ${res.status} with no data`);
+}
+
+// Every rating-type activity in the feed, newest first. The feed includes friends' activity too.
+async function fetchRatingActivities() {
+  let lastErr;
+  for (const types of ACTIVITY_TYPE_SETS) {
+    try {
+      const nodes = [];
+      let after = null;
+      for (let page = 0; page < 500; page++) {
+        const feed = await fetchActivityPage({ first: 24, after, types, includeDescendants: true });
+        nodes.push(...(feed.nodes || []));
+        const { hasNextPage, endCursor } = feed.pageInfo || {};
+        if (!hasNextPage || !endCursor || endCursor === after) break;
+        after = endCursor;
+      }
+      return nodes;
+    } catch (e) {
+      if (!e.graphql) throw e;   // network or auth problems won't be fixed by a different filter
+      lastErr = e;
+      console.warn(`  Activity feed rejected the filter [${types.join(', ')}]: ${e.message}`);
+    }
+  }
+  throw lastErr;
+}
+
+// The account's id, used to keep only your own activity out of the feed.
+async function getAccountIdentity() {
+  try {
+    const res = await cloudFetch(`${PLEXTV_URL}/api/v2/user`, { headers: CLOUD_HEADERS });
+    if (res.ok) {
+      const u = await res.json();
+      return { uuid: u.uuid || null, username: u.username || null };
+    }
+    console.warn(`  plex.tv account lookup returned HTTP ${res.status}`);
+  } catch (e) {
+    console.warn(`  plex.tv account lookup failed: ${e.message}`);
+  }
+  return { uuid: null, username: null };
+}
+
+const normTitle = s =>
+  String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '') || String(s || '').trim().toLowerCase();
+
+// Matches account ratings against what the server library already supplied.
+function makeLibraryMatcher(shows, movies, episodes) {
+  const titles = { movie: new Map(), show: new Map() };
+  for (const [kind, list] of [['movie', movies], ['show', shows]]) {
+    for (const i of list) {
+      const k = normTitle(i.title);
+      if (!titles[kind].has(k)) titles[kind].set(k, []);
+      titles[kind].get(k).push(i.year || null);
+    }
+  }
+  const imdb = new Set([...shows, ...movies].map(i => i.imdbId).filter(Boolean));
+  const eps  = new Set(episodes.map(e => `${normTitle(e.showTitle)}|${e.season}|${e.episode}`));
+  return {
+    hasTitle: (kind, title, year) =>
+      (titles[kind]?.get(normTitle(title)) || []).some(y => !y || !year || Math.abs(y - year) <= 1),
+    hasImdb:    id => !!id && imdb.has(id),
+    hasEpisode: (showTitle, season, episode) => eps.has(`${normTitle(showTitle)}|${season}|${episode}`),
+  };
+}
+
+// Metadata for a title that isn't in the library: Plex Discover first, TMDB if that fails.
+const cloudMetaCache = new Map();
+
+async function tmdbLookup(kind, title, year) {
+  if (!TMDB_API_KEY) return null;
+  try {
+    const tmdbKind = kind === 'movie' ? 'movie' : 'tv';
+    const yearKey  = tmdbKind === 'movie' ? 'year' : 'first_air_date_year';
+    let hit = null;
+    for (const withYear of year ? [true, false] : [false]) {
+      const q = new URLSearchParams({ api_key: TMDB_API_KEY, query: title });
+      if (withYear) q.set(yearKey, year);
+      const res = await fetch(`https://api.themoviedb.org/3/search/${tmdbKind}?${q}`);
+      if (res.ok) hit = (await res.json()).results?.[0] || null;
+      if (hit) break;
+    }
+    if (!hit) return null;
+    const res = await fetch(`https://api.themoviedb.org/3/${tmdbKind}/${hit.id}?api_key=${TMDB_API_KEY}&append_to_response=external_ids`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return {
+      summary:       d.overview || '',
+      genres:        (d.genres || []).map(g => g.name).slice(0, 5),
+      imdbId:        d.imdb_id || d.external_ids?.imdb_id || null,
+      tmdbId:        String(hit.id),
+      contentRating: null,
+      duration:      d.runtime ? d.runtime * 60000 : null,
+      studio:        null,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function getCloudMeta(kind, id, title, year) {
+  if (cloudMetaCache.has(id)) return cloudMetaCache.get(id);
+  let meta = null;
+  try {
+    const res = await cloudFetch(`${DISCOVER_URL}/library/metadata/${id}?includeGuids=1`, { headers: CLOUD_HEADERS });
+    if (res.ok) {
+      const m = (await res.json()).MediaContainer?.Metadata?.[0];
+      if (m) meta = {
+        summary:       m.summary || '',
+        genres:        (m.Genre || []).map(g => g.tag).slice(0, 5),
+        imdbId:        extractImdbId(m),
+        tmdbId:        extractTmdbId(m),
+        contentRating: m.contentRating || null,
+        duration:      m.duration || null,
+        studio:        m.studio || null,
+      };
+    }
+  } catch (e) { /* falls through to TMDB */ }
+  if (!meta && kind !== 'episode') meta = await tmdbLookup(kind, title, year);
+  cloudMetaCache.set(id, meta);
+  return meta;
+}
+
+// Images come from public hosts. TMDB serves a size in the URL, which keeps files small.
+async function downloadRemoteImage(url, filename, tmdbSize) {
+  if (!url) return null;
+  try {
+    if (fs.existsSync(filename) && fs.statSync(filename).size > 0) return filename;   // already saved on an earlier run
+    const res = await fetch(url.replace('/t/p/original/', `/t/p/${tmdbSize}/`));
+    if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) return null;
+    fs.mkdirSync('posters', { recursive: true });
+    fs.writeFileSync(filename, Buffer.from(await res.arrayBuffer()));
+    return filename;
+  } catch (e) {
+    console.warn(`Failed to download image ${url}:`, e.message);
+    return null;
+  }
+}
+
+const idFromKey = key => (String(key || '').match(/\/library\/metadata\/([^/?]+)/) || [])[1] || null;
+const yearOf    = mi  => mi.year || parseInt(mi.originallyAvailableAt, 10) || null;
+
+// Adds the account's rated titles that aren't in the library to shows, movies and episodes.
+async function addAccountRatings(shows, movies, episodes) {
+  const lib   = makeLibraryMatcher(shows, movies, episodes);
+  const found = { show: [], movie: [], episode: [] };
+  const stats = { feed: 0, mine: 0, inLibrary: 0, skipped: 0 };
+  const showCache = new Map();
+
+  // Poster, genres and streaming data for the show an episode belongs to
+  async function cloudShowInfo(showId, showTitle, posterUrl) {
+    if (showCache.has(showId)) return showCache.get(showId);
+    const meta = showId ? await getCloudMeta('show', showId, showTitle, null) : null;
+    const info = {
+      poster:       await downloadRemoteImage(posterUrl, `posters/cloud-${showId}.jpg`, 'w500'),
+      genres:       meta?.genres || [],
+      whereToWatch: await getWatchProviders(meta?.tmdbId, meta?.imdbId, 'show', showTitle),
+    };
+    showCache.set(showId, info);
+    return info;
+  }
+
+  try {
+    console.log('Reading ratings from the Plex account...');
+    const me    = await getAccountIdentity();
+    const nodes = await fetchRatingActivities();
+    stats.feed  = nodes.length;
+
+    const known  = me.uuid || me.username;
+    const isMine = n => known
+      ? (me.uuid && n.userV2?.id === me.uuid) || (me.username && n.userV2?.username?.toLowerCase() === me.username.toLowerCase())
+      : n.userV2?.friendStatus == null;   // no account id available: friends are the only other people in the feed
+    if (!known) console.warn('  Could not identify the account; treating entries without a friend status as yours.');
+
+    // Newest rating per title
+    const latest = new Map();
+    for (const n of nodes) {
+      const mi = n.metadataItem;
+      const rating = parseFloat(n.rating ?? n.reviewRating);
+      if (!mi || !isMine(n) || !Number.isFinite(rating)) continue;
+      const prev = latest.get(mi.id);
+      if (!prev || Date.parse(n.date) > Date.parse(prev.date)) latest.set(mi.id, { ...n, userRating: rating });
+    }
+    stats.mine = latest.size;
+
+    for (const n of latest.values()) {
+      const mi      = n.metadataItem;
+      const ratedAt = Math.floor(Date.parse(n.date) / 1000) || null;
+      try {
+        if (mi.type === 'MOVIE' || mi.type === 'SHOW') {
+          const kind = mi.type === 'MOVIE' ? 'movie' : 'show';
+          const year = yearOf(mi);
+          if (lib.hasTitle(kind, mi.title, year)) { stats.inLibrary++; continue; }
+
+          const meta = await getCloudMeta(kind, mi.id, mi.title, year);
+          if (lib.hasImdb(meta?.imdbId)) { stats.inLibrary++; continue; }
+
+          found[kind].push({
+            ratingKey:     mi.id,
+            title:         mi.title || 'Untitled',
+            year,
+            summary:       meta?.summary || '',
+            userRating:    n.userRating,
+            ratedAt,
+            studio:        meta?.studio || null,
+            contentRating: meta?.contentRating || null,
+            duration:      meta?.duration || null,
+            genres:        meta?.genres || [],
+            imdbId:        meta?.imdbId || null,
+            type:          kind,
+            poster:        await downloadRemoteImage(mi.images?.coverPoster || mi.images?.thumbnail, `posters/cloud-${mi.id}.jpg`, 'w500'),
+            whereToWatch:  await getWatchProviders(meta?.tmdbId, meta?.imdbId, kind, mi.title),
+            source:        'plex-account',
+          });
+        } else if (mi.type === 'EPISODE') {
+          const showTitle = mi.grandparent?.title || '';
+          const season    = mi.parent?.index ?? null;
+          if (lib.hasEpisode(showTitle, season, mi.index)) { stats.inLibrary++; continue; }
+
+          const showId = idFromKey(mi.grandparent?.key);
+          const meta   = await getCloudMeta('episode', mi.id, mi.title, yearOf(mi));
+          const show   = await cloudShowInfo(showId, showTitle, mi.grandparent?.images?.coverPoster || mi.grandparent?.images?.thumbnail);
+          found.episode.push({
+            ratingKey:     mi.id,
+            title:         mi.title || 'Untitled',
+            showTitle,
+            season,
+            episode:       mi.index ?? null,
+            year:          yearOf(mi),
+            summary:       meta?.summary || '',
+            userRating:    n.userRating,
+            ratedAt,
+            contentRating: meta?.contentRating || null,
+            duration:      meta?.duration || null,
+            genres:        show.genres,
+            imdbId:        meta?.imdbId || null,
+            type:          'episode',
+            poster:        show.poster,
+            thumb:         await downloadRemoteImage(mi.images?.thumbnail || mi.images?.coverPoster, `posters/ep-cloud-${mi.id}.jpg`, 'w780'),
+            whereToWatch:  show.whereToWatch,
+            source:        'plex-account',
+          });
+        } else {
+          stats.skipped++;   // seasons and anything else the site has no place for
+        }
+      } catch (e) {
+        console.warn(`  Skipped "${mi.title}": ${e.message}`);
+      }
+    }
+
+    console.log(`  Feed: ${stats.feed} rating activities, ${stats.mine} titles rated by you. ` +
+      `${found.movie.length} movies, ${found.show.length} shows, ${found.episode.length} episodes added; ` +
+      `${stats.inLibrary} already in the library; ${stats.skipped} skipped (seasons etc.).`);
+  } catch (e) {
+    // Keep what the previous run found so these titles don't disappear on a bad run
+    console.warn(`⚠️ Could not read ratings from the Plex account: ${e.message}`);
+    let old = {};
+    try { old = JSON.parse(fs.readFileSync('data.json', 'utf8')); } catch (_) { /* no previous data */ }
+    const fromAccount = l => (l || []).filter(i => i.source === 'plex-account');
+    found.movie   = fromAccount(old.movies).filter(i => !lib.hasTitle('movie', i.title, i.year) && !lib.hasImdb(i.imdbId));
+    found.show    = fromAccount(old.shows).filter(i => !lib.hasTitle('show', i.title, i.year) && !lib.hasImdb(i.imdbId));
+    found.episode = fromAccount(old.episodes).filter(i => !lib.hasEpisode(i.showTitle, i.season, i.episode));
+    console.warn(`  Keeping ${found.movie.length} movies, ${found.show.length} shows and ${found.episode.length} episodes from the previous run.`);
+  }
+
+  movies.push(...found.movie);
+  shows.push(...found.show);
+  episodes.push(...found.episode);
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   console.log('Connecting to Plex...');
@@ -316,6 +675,9 @@ async function main() {
       }
     }
   }
+
+  // Titles rated on the Plex account that aren't in the server library
+  await addAccountRatings(shows, movies, episodes);
 
   console.log(`lastRatedAt missing: ${shows.filter(s => !s.ratedAt).length}/${shows.length} shows, ${movies.filter(m => !m.ratedAt).length}/${movies.length} movies.`);
 
