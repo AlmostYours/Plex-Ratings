@@ -387,7 +387,9 @@
   .card-divider { font-size: 0.65rem; color: var(--border); flex-shrink: 0; }
   .card-stars { font-size: 0.65rem; letter-spacing: -0.5px; line-height: 1; flex-shrink: 0; }
   .star-filled { color: var(--gold); }
-  .star-half   { color: var(--gold); opacity: 0.7; }
+  /* Half star: the left half is gold and the right half is the empty colour */
+  .star-half   { position: relative; display: inline-block; color: var(--border); }
+  .star-half::before { content: '★'; position: absolute; left: 0; top: 0; width: 50%; overflow: hidden; color: var(--gold); }
   .star-empty  { color: var(--border); }
   .card-rating-num { font-family: 'Cinzel', serif; font-size: 0.62rem; color: var(--muted); flex-shrink: 0; }
   .card-sub {
