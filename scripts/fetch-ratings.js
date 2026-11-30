@@ -341,27 +341,87 @@ async function getAccountIdentity() {
   return { uuid: null, username: null };
 }
 
-const normTitle = s =>
-  String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '') || String(s || '').trim().toLowerCase();
+// ── Duplicate detection ──────────────────────────────────────────────────────
+// A rating on the Plex account can be for a title the library already has, listed under a
+// different name or numbering (another agent might call an episode S1E84 where the library
+// has S4E18, or name a show "Hunter x Hunter (2011)"). Account entries are skipped when any
+// check below matches. They run from most to least reliable, and a library entry is never
+// changed or removed by any of them.
 
-// Matches account ratings against what the server library already supplied.
+// Extra identifiers for library entries. Used only for matching, never written to data.json.
+const libExtra = new WeakMap();
+
+// IDs from other databases (IMDb, TMDB, TVDB). A title carries the same ID wherever it is listed,
+// whatever it's called and however it's numbered.
+function externalIds(...items) {
+  const ids = new Set();
+  for (const item of items)
+    for (const g of item?.Guid || [])
+      if (/^(imdb|tmdb|tvdb):\/\//i.test(g.id || '')) ids.add(g.id.toLowerCase());
+  return ids;
+}
+
+const stripAccents = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+const normTitle = s =>
+  stripAccents(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '') || String(s || '').trim().toLowerCase();
+const looseTitle = s => normTitle(String(s || '').replace(/\([^)]*\)/g, ' ')) || normTitle(s);   // drops "(2011)"
+const sameTitle  = (a, b) => normTitle(a) === normTitle(b) || looseTitle(a) === looseTitle(b);
+const likeTitle  = (a, b) => {   // same, or one contains the other ("Zom 100" / "Zom 100: Bucket List of the Dead")
+  if (sameTitle(a, b)) return true;
+  const x = looseTitle(a), y = looseTitle(b);
+  return Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x));
+};
+const yearsClose = (a, b) => !a || !b || Math.abs(a - b) <= 1;
+
+const wordsOf = s => new Set(stripAccents(s).toLowerCase().match(/[a-z0-9]+/g) || []);
+function wordOverlap(a, b) {
+  const A = wordsOf(a), B = wordsOf(b);
+  if (!A.size || !B.size) return 0;
+  let shared = 0;
+  for (const w of A) if (B.has(w)) shared++;
+  return (2 * shared) / (A.size + B.size);
+}
+const numbersIn = s => [...wordsOf(s)].filter(w => /^\d+$/.test(w)).sort().join(',');
+const numbersConflict = (a, b) => { const x = numbersIn(a), y = numbersIn(b); return !!x && !!y && x !== y; };   // "Part 1" vs "Part 2"
+const dayGap = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+
+// Looks up account ratings among what the server library already supplied.
 function makeLibraryMatcher(shows, movies, episodes) {
-  const titles = { movie: new Map(), show: new Map() };
-  for (const [kind, list] of [['movie', movies], ['show', shows]]) {
-    for (const i of list) {
-      const k = normTitle(i.title);
-      if (!titles[kind].has(k)) titles[kind].set(k, []);
-      titles[kind].get(k).push(i.year || null);
+  const lists = { movie: movies, show: shows, episode: episodes };
+  const idsOf = new Map();   // library entry -> its IDs
+  for (const list of Object.values(lists))
+    for (const e of list) {
+      const s = new Set(libExtra.get(e)?.ids || []);
+      if (e.imdbId) s.add(`imdb://${e.imdbId}`.toLowerCase());
+      idsOf.set(e, s);
     }
-  }
-  const imdb = new Set([...shows, ...movies].map(i => i.imdbId).filter(Boolean));
-  const eps  = new Set(episodes.map(e => `${normTitle(e.showTitle)}|${e.season}|${e.episode}`));
+  const shares = (e, ids) => [...(ids || [])].some(id => idsOf.get(e).has(String(id).toLowerCase()));
+
   return {
-    hasTitle: (kind, title, year) =>
-      (titles[kind]?.get(normTitle(title)) || []).some(y => !y || !year || Math.abs(y - year) <= 1),
-    hasImdb:    id => !!id && imdb.has(id),
-    hasEpisode: (showTitle, season, episode) => eps.has(`${normTitle(showTitle)}|${season}|${episode}`),
+    // Movie or show: c = { title, year, ids }. Returns { by, lib } or null.
+    findTitle(kind, c) {
+      for (const e of lists[kind]) if (shares(e, c.ids)) return { by: 'ID', lib: e };
+      for (const e of lists[kind]) if (sameTitle(e.title, c.title) && yearsClose(e.year, c.year)) return { by: 'title', lib: e };
+      return null;
+    },
+    // Episode: c = { showTitle, season, episode, title, year, airDate, ids }
+    findEpisode(c) {
+      const eps = lists.episode;
+      for (const e of eps) if (shares(e, c.ids)) return { by: 'ID', lib: e };
+      for (const e of eps)
+        if (sameTitle(e.showTitle, c.showTitle) && e.season === c.season && e.episode === c.episode && yearsClose(e.year, c.year))
+          return { by: 'season and episode number', lib: e };
+      for (const e of eps)
+        if (likeTitle(e.showTitle, c.showTitle) && sameTitle(e.title, c.title) && yearsClose(e.year, c.year))
+          return { by: 'episode title', lib: e };
+      for (const e of eps) {
+        const air = libExtra.get(e)?.airDate;
+        if (likeTitle(e.showTitle, c.showTitle) && air && c.airDate && dayGap(air, c.airDate) <= 1 &&
+            wordOverlap(e.title, c.title) >= 0.6 && !numbersConflict(e.title, c.title))
+          return { by: 'air date and similar title', lib: e };
+      }
+      return null;
+    },
   };
 }
 
@@ -390,6 +450,7 @@ async function tmdbLookup(kind, title, year) {
       genres:        (d.genres || []).map(g => g.name).slice(0, 5),
       imdbId:        d.imdb_id || d.external_ids?.imdb_id || null,
       tmdbId:        String(hit.id),
+      ids:           [d.imdb_id || d.external_ids?.imdb_id ? `imdb://${d.imdb_id || d.external_ids.imdb_id}` : null, `tmdb://${hit.id}`].filter(Boolean),
       contentRating: null,
       duration:      d.runtime ? d.runtime * 60000 : null,
       studio:        null,
@@ -411,6 +472,7 @@ async function getCloudMeta(kind, id, title, year) {
         genres:        (m.Genre || []).map(g => g.tag).slice(0, 5),
         imdbId:        extractImdbId(m),
         tmdbId:        extractTmdbId(m),
+        ids:           [...externalIds(m)],
         contentRating: m.contentRating || null,
         duration:      m.duration || null,
         studio:        m.studio || null,
@@ -422,19 +484,42 @@ async function getCloudMeta(kind, id, title, year) {
   return meta;
 }
 
-// Images come from public hosts. TMDB serves a size in the URL, which keeps files small.
-async function downloadRemoteImage(url, filename, tmdbSize) {
+// Saved at the same sizes the library posters get from Plex's transcoder (600x900, 640x360),
+// so these load as fast as the others. Needs the optional "sharp" package; without it the
+// images are saved exactly as downloaded, which works but can be several times larger.
+let sharp = null;
+try { sharp = require('sharp'); } catch (_) { console.warn('sharp is not installed: account-rated images will be saved at full size.'); }
+
+const POSTER_SIZE = { tmdb: 'w500', width: 600, height: 900 };
+const THUMB_SIZE  = { tmdb: 'w780', width: 640, height: 360 };
+
+// Images come from public hosts. TMDB serves a size in the URL, which keeps those files small.
+async function downloadRemoteImage(url, filename, { tmdb, width, height }) {
   if (!url) return null;
+  const cached = fs.existsSync(filename) && fs.statSync(filename).size > 0;
   try {
-    if (fs.existsSync(filename) && fs.statSync(filename).size > 0) return filename;   // already saved on an earlier run
-    const res = await fetch(url.replace('/t/p/original/', `/t/p/${tmdbSize}/`));
-    if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) return null;
+    if (cached) {
+      if (!sharp) return filename;   // already saved on an earlier run
+      try {
+        const m = await sharp(filename).metadata();
+        if (m.format === 'jpeg' && m.width <= width) return filename;   // already at the right size
+      } catch (_) { /* unreadable file: download it again */ }
+    }
+    const res = await fetch(url.replace('/t/p/original/', `/t/p/${tmdb}/`));
+    if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) return cached ? filename : null;
+    let buf = Buffer.from(await res.arrayBuffer());
+    if (sharp) {
+      buf = await sharp(buf)
+        .resize({ width, height, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 82, mozjpeg: true })
+        .toBuffer();
+    }
     fs.mkdirSync('posters', { recursive: true });
-    fs.writeFileSync(filename, Buffer.from(await res.arrayBuffer()));
+    fs.writeFileSync(filename, buf);
     return filename;
   } catch (e) {
     console.warn(`Failed to download image ${url}:`, e.message);
-    return null;
+    return cached ? filename : null;
   }
 }
 
@@ -453,7 +538,7 @@ async function addAccountRatings(shows, movies, episodes) {
     if (showCache.has(showId)) return showCache.get(showId);
     const meta = showId ? await getCloudMeta('show', showId, showTitle, null) : null;
     const info = {
-      poster:       await downloadRemoteImage(posterUrl, `posters/cloud-${showId}.jpg`, 'w500'),
+      poster:       await downloadRemoteImage(posterUrl, `posters/cloud-${showId}.jpg`, POSTER_SIZE),
       genres:       meta?.genres || [],
       whereToWatch: await getWatchProviders(meta?.tmdbId, meta?.imdbId, 'show', showTitle),
     };
@@ -491,10 +576,12 @@ async function addAccountRatings(shows, movies, episodes) {
         if (mi.type === 'MOVIE' || mi.type === 'SHOW') {
           const kind = mi.type === 'MOVIE' ? 'movie' : 'show';
           const year = yearOf(mi);
-          if (lib.hasTitle(kind, mi.title, year)) { stats.inLibrary++; continue; }
+          const byTitle = lib.findTitle(kind, { title: mi.title, year });
+          if (byTitle) { stats.inLibrary++; console.log(`  Already in the library (${byTitle.by}): ${kind} "${mi.title}"`); continue; }
 
           const meta = await getCloudMeta(kind, mi.id, mi.title, year);
-          if (lib.hasImdb(meta?.imdbId)) { stats.inLibrary++; continue; }
+          const byId = lib.findTitle(kind, { title: mi.title, year, ids: meta?.ids });
+          if (byId) { stats.inLibrary++; console.log(`  Already in the library (${byId.by}): ${kind} "${mi.title}"`); continue; }
 
           found[kind].push({
             ratingKey:     mi.id,
@@ -509,17 +596,25 @@ async function addAccountRatings(shows, movies, episodes) {
             genres:        meta?.genres || [],
             imdbId:        meta?.imdbId || null,
             type:          kind,
-            poster:        await downloadRemoteImage(mi.images?.coverPoster || mi.images?.thumbnail, `posters/cloud-${mi.id}.jpg`, 'w500'),
+            poster:        await downloadRemoteImage(mi.images?.coverPoster || mi.images?.thumbnail, `posters/cloud-${mi.id}.jpg`, POSTER_SIZE),
             whereToWatch:  await getWatchProviders(meta?.tmdbId, meta?.imdbId, kind, mi.title),
             source:        'plex-account',
           });
         } else if (mi.type === 'EPISODE') {
           const showTitle = mi.grandparent?.title || '';
           const season    = mi.parent?.index ?? null;
-          if (lib.hasEpisode(showTitle, season, mi.index)) { stats.inLibrary++; continue; }
+          const meta      = await getCloudMeta('episode', mi.id, mi.title, yearOf(mi));
+          const dup = lib.findEpisode({
+            showTitle, season, episode: mi.index ?? null, title: mi.title, year: yearOf(mi),
+            airDate: mi.originallyAvailableAt || null, ids: meta?.ids,
+          });
+          if (dup) {
+            stats.inLibrary++;
+            console.log(`  Already in the library (${dup.by}): ${showTitle} S${season}E${mi.index} "${mi.title}" = library ${dup.lib.showTitle} S${dup.lib.season}E${dup.lib.episode}`);
+            continue;
+          }
 
           const showId = idFromKey(mi.grandparent?.key);
-          const meta   = await getCloudMeta('episode', mi.id, mi.title, yearOf(mi));
           const show   = await cloudShowInfo(showId, showTitle, mi.grandparent?.images?.coverPoster || mi.grandparent?.images?.thumbnail);
           found.episode.push({
             ratingKey:     mi.id,
@@ -537,7 +632,7 @@ async function addAccountRatings(shows, movies, episodes) {
             imdbId:        meta?.imdbId || null,
             type:          'episode',
             poster:        show.poster,
-            thumb:         await downloadRemoteImage(mi.images?.thumbnail || mi.images?.coverPoster, `posters/ep-cloud-${mi.id}.jpg`, 'w780'),
+            thumb:         await downloadRemoteImage(mi.images?.thumbnail || mi.images?.coverPoster, `posters/ep-cloud-${mi.id}.jpg`, THUMB_SIZE),
             whereToWatch:  show.whereToWatch,
             source:        'plex-account',
           });
@@ -558,9 +653,12 @@ async function addAccountRatings(shows, movies, episodes) {
     let old = {};
     try { old = JSON.parse(fs.readFileSync('data.json', 'utf8')); } catch (_) { /* no previous data */ }
     const fromAccount = l => (l || []).filter(i => i.source === 'plex-account');
-    found.movie   = fromAccount(old.movies).filter(i => !lib.hasTitle('movie', i.title, i.year) && !lib.hasImdb(i.imdbId));
-    found.show    = fromAccount(old.shows).filter(i => !lib.hasTitle('show', i.title, i.year) && !lib.hasImdb(i.imdbId));
-    found.episode = fromAccount(old.episodes).filter(i => !lib.hasEpisode(i.showTitle, i.season, i.episode));
+    const storedIds = i => (i.imdbId ? [`imdb://${i.imdbId}`] : []);
+    found.movie   = fromAccount(old.movies).filter(i => !lib.findTitle('movie', { title: i.title, year: i.year, ids: storedIds(i) }));
+    found.show    = fromAccount(old.shows).filter(i => !lib.findTitle('show',  { title: i.title, year: i.year, ids: storedIds(i) }));
+    found.episode = fromAccount(old.episodes).filter(i => !lib.findEpisode({
+      showTitle: i.showTitle, season: i.season, episode: i.episode, title: i.title, year: i.year, ids: storedIds(i),
+    }));
     console.warn(`  Keeping ${found.movie.length} movies, ${found.show.length} shows and ${found.episode.length} episodes from the previous run.`);
   }
 
@@ -628,6 +726,7 @@ async function main() {
         poster,
         whereToWatch: watchData
       };
+      libExtra.set(entry, { ids: externalIds(detailedItem, item) });
       if (sec.type === 'show')  shows.push(entry);
       else                      movies.push(entry);
     }
@@ -654,7 +753,7 @@ async function main() {
         const show  = await getShowInfo(ep.grandparentRatingKey);
         const thumb = await downloadPoster(ep.thumb || detail.thumb, ep.ratingKey, { width: 640, height: 360, prefix: 'ep-' });
 
-        episodes.push({
+        const epEntry = {
           ratingKey:     ep.ratingKey,
           title:         detail.title            || 'Untitled',
           showTitle:     ep.grandparentTitle     || '',
@@ -671,7 +770,12 @@ async function main() {
           poster:        show.poster,
           thumb,
           whereToWatch:  show.whereToWatch
+        };
+        libExtra.set(epEntry, {
+          ids:     externalIds(detail, ep),
+          airDate: detail.originallyAvailableAt || ep.originallyAvailableAt || null,
         });
+        episodes.push(epEntry);
       }
     }
   }
