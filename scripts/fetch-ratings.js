@@ -667,6 +667,22 @@ async function addAccountRatings(shows, movies, episodes) {
   episodes.push(...found.episode);
 }
 
+// ── Poster cleanup ───────────────────────────────────────────────────────────
+// Deletes image files in posters/ that no entry points to: titles that were un-rated or removed,
+// and posters that came with a copy of someone else's repo (a fork starts with the source repo's).
+function prunePosters(entries) {
+  if (!entries.length || !fs.existsSync('posters')) return 0;   // never clean up after an empty run
+  const used = new Set();
+  for (const e of entries)
+    for (const f of [e.poster, e.thumb]) if (f) used.add(String(f).replace(/^posters\//, ''));
+  let removed = 0;
+  for (const f of fs.readdirSync('posters')) {
+    if (!/\.(jpe?g|png|webp)$/i.test(f) || used.has(f)) continue;
+    try { fs.unlinkSync(`posters/${f}`); removed++; } catch (e) { console.warn(`Could not delete posters/${f}: ${e.message}`); }
+  }
+  return removed;
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   console.log('Connecting to Plex...');
@@ -788,6 +804,9 @@ async function main() {
   const output = { shows, movies, episodes, updatedAt: new Date().toISOString() };
   fs.writeFileSync('data.json', JSON.stringify(output, null, 2));
   console.log(`Done. ${shows.length} shows, ${movies.length} movies, ${episodes.length} episodes written.`);
+
+  const pruned = prunePosters([...shows, ...movies, ...episodes]);
+  if (pruned) console.log(`Removed ${pruned} unused poster files.`);
 }
 
 main().catch(err => { console.error('Fatal error:', err); process.exit(1); });
