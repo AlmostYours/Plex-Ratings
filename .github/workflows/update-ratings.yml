@@ -20,6 +20,10 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install image resizer
+        run: npm install --no-save sharp@0.34
+        continue-on-error: true
+
       - name: Fetch ratings from Plex
         run: node scripts/fetch-ratings.js
         env:
