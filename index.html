@@ -385,11 +385,17 @@
 
   .card-year { font-size: 0.78rem; color: var(--muted); font-style: italic; flex-shrink: 0; }
   .card-divider { font-size: 0.65rem; color: var(--border); flex-shrink: 0; }
-  .card-stars { font-size: 0.65rem; letter-spacing: -0.5px; line-height: 1; flex-shrink: 0; }
+  .card-stars { font-size: 0.65rem; --star-gap: -0.5px; letter-spacing: var(--star-gap); line-height: 1; flex-shrink: 0; }
   .star-filled { color: var(--gold); }
-  /* Half star: the left half is gold and the right half is the empty colour */
-  .star-half   { position: relative; display: inline-block; color: var(--border); }
-  .star-half::before { content: '★'; position: absolute; left: 0; top: 0; width: 50%; overflow: hidden; color: var(--gold); }
+  /* Half star: the left half is gold and the right half is the empty colour.
+     The star's own box has no letter-spacing (the gap is a margin instead), so the split is measured
+     against the glyph alone. --star-split is set from the glyph's real centre by calibrateHalfStar(). */
+  .star-half {
+    display: inline-block; letter-spacing: 0; margin-right: var(--star-gap, 0px);
+    background: linear-gradient(90deg, var(--gold) calc(var(--star-split, 50%) - 0.5px), var(--border) calc(var(--star-split, 50%) + 0.5px));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
   .star-empty  { color: var(--border); }
   .card-rating-num { font-family: 'Cinzel', serif; font-size: 0.62rem; color: var(--muted); flex-shrink: 0; }
   .card-sub {
@@ -487,7 +493,7 @@
     border-bottom: 1px solid var(--border);
   }
 
-  .modal-stars { font-size: 1.05rem; letter-spacing: 1px; }
+  .modal-stars { font-size: 1.05rem; --star-gap: 1px; letter-spacing: var(--star-gap); }
   .modal-rating-num { font-family: 'Cinzel', serif; font-size: 0.85rem; color: var(--muted); }
 
   /* Genre tags */
@@ -834,6 +840,8 @@
 
       renderGrid('shows',  allShows,  showsSort);
       renderGrid('movies', allMovies, moviesSort);
+      calibrateHalfStar();
+      document.fonts?.ready.then(calibrateHalfStar);
 
       document.getElementById('shows-count').textContent  = allShows.length;
       document.getElementById('movies-count').textContent = allMovies.length;
@@ -962,6 +970,23 @@
         </div>
       </div>
     </div>`;
+  }
+
+  // Puts the half star's split on the centre of the star glyph itself. Fonts place the glyph differently
+  // inside its box, so this measures the font the browser actually uses for it.
+  function calibrateHalfStar() {
+    try {
+      const star = document.querySelector('.card-stars span, .modal-stars span');
+      if (!star) return;
+      const cs  = getComputedStyle(star);
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.font  = `${cs.fontStyle} ${cs.fontWeight} 200px ${cs.fontFamily}`;
+      const m = ctx.measureText('★');
+      if (!m.width || m.actualBoundingBoxRight == null) return;
+      const centre = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;   // middle of the drawn star, from its left edge
+      const pct = (centre / m.width) * 100;
+      if (pct > 30 && pct < 70) document.documentElement.style.setProperty('--star-split', pct.toFixed(2) + '%');
+    } catch (e) { /* keeps the default 50% split */ }
   }
 
   function renderStars(r) {
