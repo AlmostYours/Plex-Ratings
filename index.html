@@ -389,7 +389,11 @@
   .star-filled { color: var(--gold); }
   /* Half star: the left half is gold and the right half is the empty colour */
   .star-half   { position: relative; display: inline-block; color: var(--border); }
-  .star-half::before { content: '★'; position: absolute; left: 0; top: 0; width: 50%; overflow: hidden; color: var(--gold); }
+  .star-half::before { content: '★'; position: absolute; left: 0; top: 0; width: 53%; overflow: hidden; color: var(--gold); }
+  /* Normal ratings grid */
+  .card-stars .star-half::before { width: 53%; }
+  /* Individual show/movie modal */
+  .modal-stars .star-half::before { width: 47%; }
   .star-empty  { color: var(--border); }
   .card-rating-num { font-family: 'Cinzel', serif; font-size: 0.62rem; color: var(--muted); flex-shrink: 0; }
   .card-sub {
