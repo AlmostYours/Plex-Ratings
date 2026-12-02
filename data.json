@@ -88,6 +88,10 @@
         "link": "https://www.themoviedb.org/tv/203737-tui-shino-zi/watch?locale=US",
         "providers": [
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -746,6 +750,10 @@
       "whereToWatch": {
         "link": "https://www.themoviedb.org/tv/72517-youkoso-shi-li-zhi-shang-zhu-yi-no-jiao-shi-he/watch?locale=US",
         "providers": [
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
           {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
@@ -1854,6 +1862,10 @@
         "link": "https://www.themoviedb.org/tv/62745-danjiyonni-chu-hui-io-qiu-merunoha-jian-wei-tteirudarouka/watch?locale=US",
         "providers": [
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -1898,6 +1910,10 @@
           {
             "name": "Amazon Prime Video",
             "logo": "https://image.tmdb.org/t/p/original/gMZdpavHmxFNnLpMHwVxfqeux2g.png"
+          },
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           },
           {
             "name": "Hulu",
@@ -2695,6 +2711,10 @@
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
           },
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -3254,6 +3274,10 @@
         "link": "https://www.themoviedb.org/tv/230059-yubisakito-lian/watch?locale=US",
         "providers": [
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -3466,6 +3490,10 @@
       "whereToWatch": {
         "link": "https://www.themoviedb.org/tv/117933-samataimurenda/watch?locale=US",
         "providers": [
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
           {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
@@ -4598,6 +4626,10 @@
         "link": "https://www.themoviedb.org/movie/670292-the-creator/watch?locale=US",
         "providers": [
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           }
@@ -4827,6 +4859,10 @@
       "whereToWatch": {
         "link": "https://www.themoviedb.org/movie/9472-dodgeball-a-true-underdog-story/watch?locale=US",
         "providers": [
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
           {
             "name": "YouTube TV",
             "logo": "https://image.tmdb.org/t/p/original/48bVXEIyCLSL9pZUQ7gB9ToyWto.png"
@@ -5569,6 +5605,10 @@
           {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
+          },
+          {
+            "name": "fuboTV",
+            "logo": "https://image.tmdb.org/t/p/original/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
           }
         ]
       }
@@ -5684,6 +5724,10 @@
       "whereToWatch": {
         "link": "https://www.themoviedb.org/movie/2048-i-robot/watch?locale=US",
         "providers": [
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
           {
             "name": "YouTube TV",
             "logo": "https://image.tmdb.org/t/p/original/48bVXEIyCLSL9pZUQ7gB9ToyWto.png"
@@ -5905,15 +5949,7 @@
       "imdbId": "tt1155076",
       "type": "movie",
       "poster": "posters/8925.jpg",
-      "whereToWatch": {
-        "link": "https://www.themoviedb.org/movie/38575-the-karate-kid/watch?locale=US",
-        "providers": [
-          {
-            "name": "Netflix",
-            "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
-          }
-        ]
-      }
+      "whereToWatch": null
     },
     {
       "ratingKey": "4253",
@@ -6591,6 +6627,10 @@
         "link": "https://www.themoviedb.org/movie/18240-the-proposal/watch?locale=US",
         "providers": [
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "YouTube TV",
             "logo": "https://image.tmdb.org/t/p/original/48bVXEIyCLSL9pZUQ7gB9ToyWto.png"
           }
@@ -6844,15 +6884,7 @@
       "imdbId": "tt0108160",
       "type": "movie",
       "poster": "posters/6791.jpg",
-      "whereToWatch": {
-        "link": "https://www.themoviedb.org/movie/858-sleepless-in-seattle/watch?locale=US",
-        "providers": [
-          {
-            "name": "Netflix",
-            "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
-          }
-        ]
-      }
+      "whereToWatch": null
     },
     {
       "ratingKey": "6828",
@@ -7219,10 +7251,6 @@
           {
             "name": "Disney Plus",
             "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
-          },
-          {
-            "name": "fuboTV",
-            "logo": "https://image.tmdb.org/t/p/original/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
           }
         ]
       }
@@ -8115,6 +8143,10 @@
             "logo": "https://image.tmdb.org/t/p/original/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
           },
           {
+            "name": "JustWatch TV Plus",
+            "logo": "https://image.tmdb.org/t/p/original/bSAgNVOaVZcmdts8TZSp0nYxsD3.png"
+          },
+          {
             "name": "Philo",
             "logo": "https://image.tmdb.org/t/p/original/mfbhzQwmQKjm7bLZPF5CTeu3Ilc.png"
           },
@@ -8125,6 +8157,10 @@
           {
             "name": "Cineverse",
             "logo": "https://image.tmdb.org/t/p/original/rqCIpmrCBpnL6oliak6E1mrq5DD.png"
+          },
+          {
+            "name": "JustWatch TV Free",
+            "logo": "https://image.tmdb.org/t/p/original/dMMp97ZdEkokwbdjqeM12Xk0acu.png"
           },
           {
             "name": "Kanopy",
@@ -8756,6 +8792,10 @@
           {
             "name": "Amazon Prime Video",
             "logo": "https://image.tmdb.org/t/p/original/gMZdpavHmxFNnLpMHwVxfqeux2g.png"
+          },
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           }
         ]
       }
@@ -9334,10 +9374,6 @@
         "link": "https://www.themoviedb.org/movie/97630-zero-dark-thirty/watch?locale=US",
         "providers": [
           {
-            "name": "Netflix",
-            "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
-          },
-          {
             "name": "Paramount Plus Premium",
             "logo": "https://image.tmdb.org/t/p/original/4N4BMd0Mm0kHAmF7RZgL5lW3cwc.png"
           },
@@ -9779,6 +9815,10 @@
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
           },
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -9825,6 +9865,10 @@
           {
             "name": "Netflix",
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           },
           {
             "name": "Hulu",
@@ -9875,6 +9919,10 @@
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
           },
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -9921,6 +9969,10 @@
           {
             "name": "Netflix",
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           },
           {
             "name": "Hulu",
@@ -9971,6 +10023,10 @@
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
           },
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -10017,6 +10073,10 @@
           {
             "name": "Netflix",
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           },
           {
             "name": "Hulu",
@@ -10286,5 +10346,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-01T07:57:26.205Z"
+  "updatedAt": "2026-12-02T09:33:30.313Z"
 }
