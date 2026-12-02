@@ -889,6 +889,10 @@
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
           },
           {
+            "name": "Disney Plus",
+            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
+          },
+          {
             "name": "Hulu",
             "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
           },
@@ -1610,5 +1614,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-01T14:02:03.995Z"
+  "updatedAt": "2026-12-02T14:51:11.466Z"
 }
