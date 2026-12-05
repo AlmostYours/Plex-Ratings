@@ -5185,10 +5185,6 @@
             "logo": "https://image.tmdb.org/t/p/original/gqaJWT5oFiJyVDojVLYRSFPbhQ1.png"
           },
           {
-            "name": "Xumo Play",
-            "logo": "https://image.tmdb.org/t/p/original/n6E9OeoQicCDd43PnLsMpVIVYFK.png"
-          },
-          {
             "name": "Tubi TV",
             "logo": "https://image.tmdb.org/t/p/original/9dEuvA8wg5TSeFBZlPxSVxFdimJ.png"
           }
@@ -7544,7 +7540,15 @@
       "imdbId": "tt17382524",
       "type": "movie",
       "poster": "posters/24696.jpg",
-      "whereToWatch": null
+      "whereToWatch": {
+        "link": "https://www.themoviedb.org/movie/916192-xia-henotonneru-sayonarano-chu-kou/watch?locale=US",
+        "providers": [
+          {
+            "name": "HiDive",
+            "logo": "https://image.tmdb.org/t/p/original/1743zXk6Hn0afaarNtp6bXVMlsT.png"
+          }
+        ]
+      }
     },
     {
       "ratingKey": "10408",
@@ -9077,10 +9081,6 @@
           {
             "name": "Paramount Plus Premium",
             "logo": "https://image.tmdb.org/t/p/original/4N4BMd0Mm0kHAmF7RZgL5lW3cwc.png"
-          },
-          {
-            "name": "YouTube Free",
-            "logo": "https://image.tmdb.org/t/p/original/gqaJWT5oFiJyVDojVLYRSFPbhQ1.png"
           }
         ]
       }
@@ -9205,10 +9205,6 @@
           {
             "name": "Pluto TV",
             "logo": "https://image.tmdb.org/t/p/original/fN4czqaMQNLeF6sSSIjGbAWzvwK.png"
-          },
-          {
-            "name": "YouTube Free",
-            "logo": "https://image.tmdb.org/t/p/original/gqaJWT5oFiJyVDojVLYRSFPbhQ1.png"
           },
           {
             "name": "Plex",
@@ -10454,5 +10450,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-05T14:46:45.011Z"
+  "updatedAt": "2026-12-05T23:31:02.061Z"
 }
