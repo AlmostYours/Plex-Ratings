@@ -1139,7 +1139,7 @@
       "userRating": 10,
       "ratedAt": 1773270851,
       "studio": "White Fox",
-      "contentRating": "TV-14",
+      "contentRating": "TV-MA",
       "duration": 1500000,
       "genres": [
         "Animation",
@@ -1869,5 +1869,5 @@
     }
   ],
   "episodes": [],
-  "updatedAt": "2026-12-14T12:14:52.676Z"
+  "updatedAt": "2026-12-15T13:40:27.972Z"
 }
