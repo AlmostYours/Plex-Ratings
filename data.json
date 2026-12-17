@@ -698,7 +698,7 @@
         "Action",
         "Adventure",
         "Science Fiction",
-        "Sci-Fi & Fantasy"
+        "Anime"
       ],
       "imdbId": "tt21975436",
       "type": "show",
@@ -777,9 +777,9 @@
       "genres": [
         "Romance",
         "Comedy",
-        "Anime",
         "Animation",
-        "Drama"
+        "Drama",
+        "Anime"
       ],
       "imdbId": "tt6402190",
       "type": "show",
@@ -906,7 +906,7 @@
         "Action",
         "Adventure",
         "Science Fiction",
-        "Sci-Fi & Fantasy"
+        "Anime"
       ],
       "imdbId": "tt5626028",
       "type": "show",
@@ -917,10 +917,6 @@
           {
             "name": "Netflix",
             "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
-          },
-          {
-            "name": "Disney Plus",
-            "logo": "https://image.tmdb.org/t/p/original/5eZ872CghnHFLB1j8grszbrx0dx.png"
           },
           {
             "name": "Hulu",
@@ -984,8 +980,8 @@
         "Animation",
         "Comedy",
         "Romance",
-        "Drama",
-        "Anime"
+        "Anime",
+        "Drama"
       ],
       "imdbId": "tt19848112",
       "type": "show",
@@ -1651,10 +1647,10 @@
       "duration": 4960035,
       "genres": [
         "Drama",
-        "Anime",
         "Fantasy",
         "Animation",
-        "Mystery"
+        "Mystery",
+        "Romance"
       ],
       "imdbId": "tt17382524",
       "type": "movie",
@@ -1869,5 +1865,5 @@
     }
   ],
   "episodes": [],
-  "updatedAt": "2026-12-17T12:17:35.471Z"
+  "updatedAt": "2026-12-17T21:45:02.515Z"
 }
