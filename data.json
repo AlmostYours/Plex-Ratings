@@ -1162,6 +1162,35 @@
       }
     },
     {
+      "ratingKey": "35557",
+      "title": "Smoking Behind the Supermarket with You",
+      "year": 2026,
+      "summary": "Sasaki is an overworked salaryman drifting through the corporate grind, sustained by cigarettes and the cheerful service and smile of Yamada, the clerk at his favorite supermarket. But one night after a grueling shift, he arrives late to find Yamada nowhere to be seen. With nowhere left to smoke, his spirits sink—until a pierced young woman calls out to him: “You can smoke here.”",
+      "userRating": 9,
+      "ratedAt": 1797891453,
+      "studio": "Asahi Production",
+      "contentRating": "TV-14",
+      "duration": 1440000,
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Romance",
+        "Anime"
+      ],
+      "imdbId": "tt37614297",
+      "type": "show",
+      "poster": "posters/35557.jpg",
+      "whereToWatch": {
+        "link": "https://www.themoviedb.org/tv/296286-supano-li-deyani-xi-ufutari/watch?locale=US",
+        "providers": [
+          {
+            "name": "Crunchyroll",
+            "logo": "https://image.tmdb.org/t/p/original/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png"
+          }
+        ]
+      }
+    },
+    {
       "ratingKey": "19807",
       "title": "Snow White with the Red Hair",
       "year": 2015,
@@ -1276,10 +1305,6 @@
           {
             "name": "HiDive",
             "logo": "https://image.tmdb.org/t/p/original/1743zXk6Hn0afaarNtp6bXVMlsT.png"
-          },
-          {
-            "name": "Hoopla",
-            "logo": "https://image.tmdb.org/t/p/original/gtjNBzAoGgUtYzt0UKXmwG34WWL.png"
           }
         ]
       }
@@ -1443,6 +1468,56 @@
           {
             "name": "Crunchyroll",
             "logo": "https://image.tmdb.org/t/p/original/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png"
+          }
+        ]
+      }
+    },
+    {
+      "ratingKey": "26783",
+      "title": "Zom 100: Bucket List of the Dead",
+      "year": 2023,
+      "summary": "A worker in a foreign finance company is bullied and worked around the clock, before a zombie outbreak finally makes him feel alive.",
+      "userRating": 6,
+      "ratedAt": 1797891481,
+      "studio": "BUG FILMS",
+      "contentRating": "TV-MA",
+      "duration": 1440000,
+      "genres": [
+        "Comedy",
+        "Animation",
+        "Action",
+        "Adventure",
+        "Fantasy"
+      ],
+      "imdbId": "tt25811262",
+      "type": "show",
+      "poster": "posters/26783.jpg",
+      "whereToWatch": {
+        "link": "https://www.themoviedb.org/tv/217766-zon100-zonbininarumadenishitai100nokoto/watch?locale=US",
+        "providers": [
+          {
+            "name": "Netflix",
+            "logo": "https://image.tmdb.org/t/p/original/rK1KljqmbvO9HQa1PBFLILWah72.png"
+          },
+          {
+            "name": "Hulu",
+            "logo": "https://image.tmdb.org/t/p/original/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
+          },
+          {
+            "name": "Crunchyroll",
+            "logo": "https://image.tmdb.org/t/p/original/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png"
+          },
+          {
+            "name": "Hoopla",
+            "logo": "https://image.tmdb.org/t/p/original/gtjNBzAoGgUtYzt0UKXmwG34WWL.png"
+          },
+          {
+            "name": "The Roku Channel",
+            "logo": "https://image.tmdb.org/t/p/original/b7uhrYJtAe7b1ieJGg705vTbwrX.png"
+          },
+          {
+            "name": "Pluto TV",
+            "logo": "https://image.tmdb.org/t/p/original/fN4czqaMQNLeF6sSSIjGbAWzvwK.png"
           }
         ]
       }
@@ -1865,5 +1940,5 @@
     }
   ],
   "episodes": [],
-  "updatedAt": "2026-12-21T14:07:12.653Z"
+  "updatedAt": "2026-12-21T23:59:51.481Z"
 }
