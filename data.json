@@ -933,6 +933,10 @@
           {
             "name": "Tencent Video",
             "logo": "https://image.tmdb.org/t/p/original/oxcvMEkpFb1x4I2xQuRH1yxuJoA.png"
+          },
+          {
+            "name": "Sling TV",
+            "logo": "https://image.tmdb.org/t/p/original/7thVkhxm23OSYzxtStZINh32wab.png"
           }
         ]
       }
@@ -1940,5 +1944,5 @@
     }
   ],
   "episodes": [],
-  "updatedAt": "2026-12-25T12:59:35.096Z"
+  "updatedAt": "2026-12-25T22:26:23.867Z"
 }
