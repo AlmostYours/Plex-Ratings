@@ -833,6 +833,36 @@
       }
     },
     {
+      "ratingKey": "33216",
+      "title": "Mission: Yozakura Family",
+      "year": 2024,
+      "summary": "Taiyô Asano, is socially inept after his family's death, can only interact with Mutsumi Yozakura. Mutsumi's brother after injuring her, targets Taiyô. To survive, Taiyô must marry Mutsumi, join the family, and become a spy to protect her.",
+      "userRating": 10,
+      "ratedAt": 1798755697,
+      "studio": "SILVER LINK.",
+      "contentRating": "TV-14",
+      "duration": 1500000,
+      "genres": [
+        "Romance",
+        "Comedy",
+        "Animation",
+        "Action",
+        "Adventure"
+      ],
+      "imdbId": "tt31131310",
+      "type": "show",
+      "poster": "posters/33216.jpg",
+      "whereToWatch": {
+        "link": "https://www.themoviedb.org/tv/216467-ye-ying-sanchino-da-zuo-zhan/watch?locale=US",
+        "providers": [
+          {
+            "name": "Hulu",
+            "logo": "https://image.tmdb.org/t/p/original/liS0wrb71JJQaA3aAx1CqdXl04v.png"
+          }
+        ]
+      }
+    },
+    {
       "ratingKey": "34332",
       "title": "My Awkward Senpai",
       "year": 2025,
@@ -1944,5 +1974,5 @@
     }
   ],
   "episodes": [],
-  "updatedAt": "2026-12-31T13:50:52.808Z"
+  "updatedAt": "2026-12-31T23:06:11.110Z"
 }
